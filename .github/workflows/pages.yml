@@ -1,0 +1,42 @@
+name: Deploy Breakout to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+
+permissions:
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust and wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Build release wasm
+        run: cargo build --release --target wasm32-unknown-unknown
+
+      - name: Assemble site files
+        run: |
+          mkdir -p dist
+          cp target/wasm32-unknown-unknown/release/breakout.wasm dist/
+          cp web/index.html dist/
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "dist"
+
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
